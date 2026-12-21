@@ -1,0 +1,130 @@
+export const HOME_VIEW = {
+  // The off-centre pivot leaves breathing room for the editorial title on the left.
+  position: [14.62, 7.17, 22.32],
+  target: [-1.45, 1.92, 0],
+};
+
+export const HOTSPOTS = [
+  {
+    id: 'tank',
+    number: '01',
+    short: '罐体',
+    title: '低温罐体',
+    en: 'CRYOGENIC STORAGE TANK',
+    section: '储运核心',
+    accent: '#7ce9df',
+    anchor: [-0.95, 3.13, 1.39],
+    view: { position: [5.9, 4.75, 12.6], target: [0.42, 2.5, 0] },
+    summary:
+      '槽罐车最醒目的“移动冷库”。圆润的银白外壳、环向焊接带与渐变蓝涂装共同构成它的视觉识别。打开“透视示意”，还能看到简化后的内罐形态。',
+    facts: [
+      { value: '−162°C', label: 'LNG 常用液化温区' },
+      { value: '双层', label: '罐体结构示意' },
+      { value: '真空绝热', label: '保温思路' },
+    ],
+    tip: '先观察整体轮廓，再切换下方的“透视示意”，对比外罐与内罐的套叠关系。',
+    modelNote: '罐体比例与涂装为展示效果，不代表实际容积、材质或绝热结构。',
+  },
+  {
+    id: 'station',
+    number: '02',
+    short: '操作箱',
+    title: '后操作箱',
+    en: 'REAR OPERATING STATION',
+    section: '操作与监控',
+    accent: '#ffb45e',
+    anchor: [-6.70, 2.56, -0.46],
+    view: { position: [-12.6, 4.35, 9.1], target: [-5.62, 2.14, 0] },
+    summary:
+      '车尾的装置密集区，也是这次展示里最值得停下来看的“机械表情”。多路阀组、压力表、管路与手轮被收进同一处操作空间，用色彩区分可辨识的部件。',
+    facts: [
+      { value: '多路阀组', label: '手轮与阀体示意' },
+      { value: '现场仪表', label: '压力读数意象' },
+      { value: '后部舱室', label: '装卸操作区域' },
+    ],
+    tip: '留意蓝色手轮、红色手轮与黄铜阀体形成的色彩节奏；它们只是识别线索，不对应具体操作顺序。',
+    modelNote: '本图为艺术化“阀阵”造型，阀门数量、代号与连接关系均非实车配置。',
+  },
+  {
+    id: 'valves',
+    number: '03',
+    short: '安全阀组',
+    title: '顶部安全阀组',
+    en: 'PRESSURE RELIEF ASSEMBLY',
+    section: '压力保护',
+    accent: '#ffc466',
+    anchor: [-3.43, 5.42, 0.04],
+    view: { position: [-0.6, 6.65, 10.1], target: [-3.3, 4.83, 0] },
+    summary:
+      '两只黄铜色阀体并排立在罐顶，是压力保护系统的视觉符号。双联布局、圆弧阀帽与背后的集管被放大强调，让“安全附件”在冷银色罐体上成为一抹暖色。',
+    facts: [
+      { value: '顶部布置', label: '罐顶装置意象' },
+      { value: '双联阀体', label: '成对出现的造型' },
+      { value: '压力保护', label: '功能主题' },
+    ],
+    tip: '从正面略退远，观察两只安全阀与集管、顶部法兰形成的层次，而不要只盯着最大的一只。',
+    modelNote: '安全阀为风格化模型，不展示整定压力，也不表示任何实际动作逻辑。',
+  },
+  {
+    id: 'vaporizer',
+    number: '04',
+    short: '汽化器',
+    title: '增压汽化器',
+    en: 'BOOST VAPORIZER · CONCEPT',
+    section: '增压回路',
+    accent: '#76d7ef',
+    anchor: [0.48, 1.39, 1.66],
+    // Aim to the right of the vaporizer so the subject sits in the open left area,
+    // clear of the detail card docked on the right.
+    view: { position: [4.5, 2.35, 9.6], target: [1.68, 1.4, 0] },
+    summary:
+      '藏在罐体侧下方的银色翅片管，是增压回路的“换热意象”。一层层散热翅片像机械鳍片，与两根弯曲的不锈钢管路一起，把底盘装点得精密而轻盈。',
+    facts: [
+      { value: '翅片换热', label: '换热器外观意象' },
+      { value: '侧置底盘', label: '展示安装位置' },
+      { value: '增压回路', label: '功能主题' },
+    ],
+    tip: '放大观察等距排列的圆形翅片和弯管弧线，体会冷暖金属材质在灯光下的差别。',
+    modelNote: '汽化器为概念造型，仅用于展示“换热设备”的外观印象，不描述真实流程。',
+  },
+  {
+    id: 'cab',
+    number: '05',
+    short: '牵引车',
+    title: '牵引车头',
+    en: 'TRACTOR CAB',
+    section: '动力与操控',
+    accent: '#a6f0e8',
+    anchor: [5.94, 3.16, 1.22],
+    view: { position: [15.37, 4.9, 11.25], target: [7.1, 2.46, 0] },
+    summary:
+      '带动整台半挂车的“车头”。深海蓝玻璃座舱、流线型顶盖、贯穿式灯带和冷白车身，与后方大型罐体形成一硬一润、一小一大的有趣对照。',
+    facts: [
+      { value: '驾驶座舱', label: '深色玻璃与顶盖' },
+      { value: '牵引连接', label: '车头与挂车关系' },
+      { value: '流线造型', label: '风格化空气动力学' },
+    ],
+    tip: '转动到前侧 45° 左右，看贯穿式日行灯、格栅与侧窗在同一束高光下的反射变化。',
+    modelNote: '车头品牌、灯具与车身线条均为原创概念设计，不对应任何量产车型。',
+  },
+  {
+    id: 'wheels',
+    number: '06',
+    short: '行走机构',
+    title: '半挂车行走机构',
+    en: 'RUNNING GEAR & BOGIE',
+    section: '承载与移动',
+    accent: '#a8cbd6',
+    anchor: [-3.23, 0.67, 1.29],
+    view: { position: [-0.4, 1.72, 9.4], target: [-3.22, 0.77, 0] },
+    summary:
+      '三根并排的车轴托起庞然大物。深色轮胎、亮银轮毂、青灰色挡泥板与空气悬架轮廓层层叠加，是画面下半部最稳定的横向节奏。',
+    facts: [
+      { value: '三轴并列', label: '挂车行走系概念' },
+      { value: '承载移动', label: '车架与轮胎' },
+      { value: '细节近赏', label: '轮毂 / 挡泥板 / 悬架' },
+    ],
+    tip: '贴近轮组看一看六孔轮毂、轮拱和尾灯反光条；再拉远观察三根轴线的间距。',
+    modelNote: '轴数、悬架、轮胎规格与制动结构仅用于构图展示，不代表实车参数。',
+  },
+];
