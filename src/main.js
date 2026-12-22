@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createTruck } from './truck.js';
 import { HOME_VIEW, HOTSPOTS } from './data.js';
+import './guides.js';
 
 const TAU = Math.PI * 2;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -40,6 +41,7 @@ let truck;
 let motes;
 let clock;
 let reducedMotion = false;
+let stageVisible = true;
 
 const markerElements = new Map();
 const chipElements = new Map();
@@ -449,6 +451,10 @@ function installControls() {
   dom.addEventListener(
     'wheel',
     (event) => {
+      // The exhibit now lives at the top of a long teaching page. Leave a plain
+      // wheel/two-finger swipe to vertical scrolling; Ctrl/Cmd + wheel (including
+      // trackpad pinch, which browsers report as ctrl+wheel) still zooms the model.
+      if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       cancelTransition();
       velocity.theta = 0;
@@ -705,6 +711,11 @@ async function init() {
   state.ready = true;
   loader.classList.add('is-done');
   clock.start();
+  if ('IntersectionObserver' in window) {
+    // The field guide sits below the WebGL stage. Pause drawing (but keep the
+    // clock delta consumed) once the stage scrolls out of view.
+    new IntersectionObserver(([entry]) => { stageVisible = entry.isIntersecting; }, { threshold: 0.01 }).observe(experience);
+  }
   requestAnimationFrame(frame);
 }
 
@@ -795,6 +806,7 @@ function tick(dt, force = false) {
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (!stageVisible) return;
   tick(dt);
   renderer.render(scene, camera);
 }

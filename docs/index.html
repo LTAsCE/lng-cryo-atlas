@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#061319" />
     <meta
       name="description"
-      content="CRYO ATLAS · LNG 槽罐车三维图鉴——一份由代码生成的低温运输装备交互展示初稿。拖动旋转，点击编号，探索装置。"
+      content="CRYO ATLAS · LNG 槽罐车三维图鉴：可旋转的 3D 概念车，加上罐体剖面、操作箱系统图谱、装卸与增压原理，以及参考公开课件整理的消防处置教学笔记。"
     />
     <title>CRYO ATLAS · LNG 槽罐车三维图鉴</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <script type="module" crossorigin src="./assets/index-BYExyyBd.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BiHrta2B.css">
+    <script type="module" crossorigin src="./assets/index-BgZoIZ0-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BlRTpp-M.css">
   </head>
   <body>
     <div id="app" class="app">
@@ -29,15 +29,16 @@
           </span>
         </a>
 
-        <div class="topbar__center" aria-hidden="true">
-          <span>LNG CARRIER</span>
-          <span class="topbar__rule"></span>
-          <span>INTERACTIVE EXHIBIT</span>
-        </div>
+        <nav class="topbar__nav" aria-label="页面章节导航">
+          <a href="#experience" aria-current="page">01 三维整车</a>
+          <a href="#systems">02 系统图谱</a>
+          <a href="#flows">03 装卸原理</a>
+          <a href="#response">04 消防处置</a>
+        </nav>
 
         <div class="topbar__meta">
           <span class="live-dot" aria-hidden="true"></span>
-          <span>展示初稿 <b>v0.1</b></span>
+          <span>展示初稿 <b>v0.2</b></span>
           <span class="topbar__divider" aria-hidden="true"></span>
           <span class="topbar__concept">概念模型 · 非实车参数</span>
         </div>
@@ -67,6 +68,13 @@
           <div class="hero__edition" aria-hidden="true">
             <span>VOL.</span><strong>01</strong><span>／ 概念展示</span>
           </div>
+          <a class="hero__next" href="#systems">
+            <span class="hero__next-no">02</span>
+            <span class="hero__next-text"><b>继续向下探索</b><small>系统图谱 · 装卸原理 · 消防处置</small></span>
+            <span class="hero__next-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6" /></svg>
+            </span>
+          </a>
         </section>
 
         <!-- Labels pinned to 3D coordinates -->
@@ -133,7 +141,7 @@
           <svg viewBox="0 0 24 24"><path d="M8.5 11V6.7a1.5 1.5 0 0 1 3 0V10m0-.6V5.2a1.5 1.5 0 0 1 3 0V10m0-.2V6.3a1.5 1.5 0 0 1 3 0v5.2m0-2.1a1.5 1.5 0 0 1 3 0v4.1c0 3.5-2.5 6.2-6.2 6.2-2.9 0-4.7-1.6-6.1-4l-2.4-4a1.55 1.55 0 0 1 2.5-1.8l1.7 2" /></svg>
           <span>拖动旋转</span>
           <span class="hint-dot">·</span>
-          <span>滚轮缩放</span>
+          <span>Ctrl + 滚轮缩放</span>
           <span class="hint-dot">·</span>
           <span>点击编号探索</span>
         </div>
@@ -165,6 +173,9 @@
           </div>
         </div>
       </main>
+
+      <!-- Long-form field guide: rendered by src/guides.js -->
+      <div id="fieldGuide"></div>
     </div>
 
   </body>
