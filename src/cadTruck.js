@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import referenceModelUrl from './assets/lng-reference-truck.glb?url';
+import { createDetailRig } from './detailRig.js';
 
 /**
  * Reference CAD truck for the LNG field atlas.
@@ -45,6 +46,13 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   size = box.getSize(new THREE.Vector3());
 
   const materials = createCadMaterials();
+  // An additive, original "720 tour" finish layer: orange/white tank livery and
+  // a colour-coded service panel. Kept as a sibling of the transformed CAD
+  // root because the rig is authored directly in the normalised world frame.
+  const detailRig = createDetailRig({ anisotropy });
+  const displayGroup = new THREE.Group();
+  displayGroup.name = 'LNG_REFERENCE_TRUCK_DISPLAY';
+  displayGroup.add(root, detailRig.group);
   const innerParts = [];
   const meshes = [];
 
@@ -95,6 +103,11 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     xray += (xrayTarget - xray) * (1 - Math.exp(-frameDt * 7.5));
     const m = xray;
 
+    // Printed graphics belong to the outer shell and disappear as it becomes
+    // a glassy inspection cutaway. The additive rear panel stays put.
+    detailRig.liveryMaterial.opacity = THREE.MathUtils.clamp(1 - m * 4.8, 0, 1);
+    detailRig.liveryMaterial.visible = m < 0.22;
+
     // Fade the real CAD shell to a glassy cyan x-ray film, revealing only the
     // internals that were actually present in the supplied mesh.
     tankMaterial.opacity = THREE.MathUtils.lerp(1, 0.115, m);
@@ -122,13 +135,14 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   }
 
   return {
-    group: root,
+    group: displayGroup,
     meshes,
     counts,
     bounds: box,
     size,
     scale,
     materials,
+    detailRig,
     setXray(value) { xrayTarget = value ? 1 : 0; },
     update,
     get xrayMix() { return xray; },

@@ -142,6 +142,14 @@ function detailMarkup(item) {
   const facts = item.facts
     .map((fact) => `<div class="detail__fact"><strong>${fact.value}</strong><span>${fact.label}</span></div>`)
     .join('');
+  const palette = item.palette
+    ? `<div class="detail__palette" aria-label="模型配色图例">
+        <span class="detail__palette-label">调色索引 · 展示用，不代表通用色标</span>
+        ${item.palette
+          .map((entry) => `<span class="detail__swatch"><i style="--dot:${entry.color}"></i>${entry.name} · ${entry.note}</span>`)
+          .join('')}
+      </div>`
+    : '';
   return `
     <div class="detail__top">
       <div class="detail__id">
@@ -156,6 +164,7 @@ function detailMarkup(item) {
     <div class="detail__en">${item.en}</div>
     <p class="detail__summary">${item.summary}</p>
     <div class="detail__facts">${facts}</div>
+    ${palette}
     <div class="detail__tip">
       <span class="detail__tip-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M2.7 12s3.5-6 9.3-6 9.3 6 9.3 6-3.5 6-9.3 6-9.3-6-9.3-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>

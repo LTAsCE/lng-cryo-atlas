@@ -987,6 +987,47 @@ a:focus-visible {
   letter-spacing: 0.035em;
 }
 
+.detail__palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 11px;
+  margin-top: 11px;
+  padding: 10px 12px 11px;
+  background: linear-gradient(115deg, rgba(242, 122, 54, 0.075), rgba(37, 139, 210, 0.045));
+  border: 1px solid rgba(242, 122, 54, 0.19);
+  border-radius: 12px;
+}
+
+.detail__palette-label {
+  width: 100%;
+  margin-bottom: 1px;
+  color: #f0b57e;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+}
+
+.detail__swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #b6cbcd;
+  font-size: 9.5px;
+  line-height: 1.45;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.detail__swatch i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  background: var(--dot);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--dot) 45%, transparent);
+}
+
 .detail__tip {
   display: flex;
   gap: 11px;
