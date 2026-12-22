@@ -239,7 +239,7 @@ const systems = [
     devices: [
       { name: '增压管路', desc: '与罐底液相部分相连，把少量 LNG 从罐内引出，送往汽化器（换热器）。' },
       { name: '增压管路截止阀', desc: '手动控制增压支路的开启与关闭，决定是否让液体进入增压回路。' },
-      { name: '汽化器 / 换热器', desc: '液态 LNG 在这里吸收外界热量并汽化。初稿 3D 模型中罐体侧下方的银色翅片管，就是以它为原型的风格化装置。' },
+      { name: '汽化器 / 换热器', desc: '液态 LNG 在这里吸收外界热量并汽化。本页原理图用于说明增压回路的“液相取出—吸热气化—气相返回”思路；上方参考 CAD 临展模型未单独标注汽化器，实车位置与型式以厂家资料为准。' },
       { name: '增压紧急切断阀', desc: '位于增压管路上的气动紧急切断阀，受切断操作系统控制；它与液相、气相紧急切断阀共同构成三道切断。' },
     ],
     tip: '为什么增压能帮助卸液？因为罐内压力升高后，罐内与接收端之间的压差增大，液体才更顺畅地经液相管流出。压力过高时，保护系统与规程会介入。',
@@ -626,7 +626,7 @@ const fieldGuideMarkup = `
   <div class="fg-bar" id="fgBar">
     <a class="fg-bar__brand" href="#experience" aria-label="CRYO ATLAS 返回三维整车">
       <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3.5 38 12.8v18.4L22 40.5 6 31.2V12.8L22 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M22 12.5v19M13.8 17.2l16.4 9.6M30.2 17.2l-16.4 9.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="22" cy="22" r="3.2" fill="currentColor"/></svg>
-      <span><b>CRYO ATLAS</b><small>FIELD GUIDE · 初稿 v0.2</small></span>
+      <span><b>CRYO ATLAS</b><small>FIELD GUIDE · 初稿 v0.3</small></span>
     </a>
     <nav class="fg-bar__links" aria-label="图谱章节">
       <a href="#systems" data-section="systems">02 系统图谱</a>
@@ -805,7 +805,7 @@ const fieldGuideMarkup = `
     <footer class="fg-footer">
       <div class="fg-wrap fg-footer__inner">
         <div class="fg-footer__brand"><b>CRYO ATLAS</b><span>移动的低温能源 · 可读的运输装备</span></div>
-        <p>展示初稿 v0.2 · 教学示意，不构成实车参数、作业规程或现场处置依据。</p>
+        <p>展示初稿 v0.3 · 参考 CAD 教学示意，不构成实车参数、作业规程或现场处置依据。</p>
         <div class="fg-footer__links"><a href="#experience">三维整车</a><a href="#systems">系统图谱</a><a href="#flows">装卸原理</a><a href="#response">消防处置</a></div>
       </div>
     </footer>

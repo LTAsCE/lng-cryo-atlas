@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import referenceModelUrl from './assets/lng-reference-truck.glb?url';
+
+/**
+ * Reference CAD truck for the LNG field atlas.
+ *
+ * The source is the user-supplied `lng带后部管道.3dm` Rhino model. Its embedded
+ * render meshes were grouped by layer, simplified and exported to the GLB in
+ * src/assets by `.work/bl_build_web_truck.py`. The original CAD file is never
+ * modified. Material names in the GLB are resolved to a small art-directed PBR
+ * palette here, so visual polish can change without rebuilding geometry.
+ */
+const TARGET_LENGTH = 13.7;
+const DISPLAY_CENTER_X = 0.92;
+const DISPLAY_CENTER_Z = 0.0;
+const GROUND_Y = 0.018;
+const XRAY_DEPTH_ORDER = ['cad-tank-internals', 'cad-baffles'];
+
+const hexColor = (value) => new THREE.Color(value);
+
+export async function createCadTruck({ anisotropy = 8 } = {}) {
+  const gltf = await new GLTFLoader().loadAsync(referenceModelUrl);
+  const root = gltf.scene;
+  root.name = 'LNG_REFERENCE_CAD_TRUCK';
+
+  // The source model faces -X. Flip it so the cab sits on the right in the
+  // same three-quarter direction as the atlas's original hero composition.
+  root.rotation.y = Math.PI;
+  root.updateMatrixWorld(true);
+
+  // Normalise arbitrary CAD units to the exhibition's roughly 14 m world size.
+  let box = new THREE.Box3().setFromObject(root);
+  let size = box.getSize(new THREE.Vector3());
+  const scale = TARGET_LENGTH / size.x;
+  root.scale.multiplyScalar(scale);
+  root.updateMatrixWorld(true);
+  box.setFromObject(root);
+  const center = box.getCenter(new THREE.Vector3());
+  root.position.x += DISPLAY_CENTER_X - center.x;
+  root.position.y += GROUND_Y - box.min.y;
+  root.position.z += DISPLAY_CENTER_Z - center.z;
+  root.updateMatrixWorld(true);
+  box.setFromObject(root);
+  size = box.getSize(new THREE.Vector3());
+
+  const materials = createCadMaterials();
+  const innerParts = [];
+  const meshes = [];
+
+  root.traverse((node) => {
+    if (!node.isMesh) return;
+    meshes.push(node);
+    node.castShadow = true;
+    node.receiveShadow = true;
+    node.frustumCulled = false;
+    const sourceName = String(node.material?.name || '').replace(/\.\d+$/, '');
+    // The chassis alloy primitive is mostly wheel hubs. Give it a quieter,
+    // darker finish so reduced triangles read as mechanical detail instead of
+    // bright chrome shards in the x-ray close-up.
+    const material = (sourceName === 'cadAlloy' && node.name === 'cad-chassis_4')
+      ? materials.cadWheel
+      : (materials[sourceName] || materials.cadGraphite);
+    node.material = material;
+    if (XRAY_DEPTH_ORDER.includes(node.name)) {
+      node.receiveShadow = false;
+      node.renderOrder = 3;
+      innerParts.push({ mesh: node, material });
+    }
+  });
+
+  // Explicitly remember the hand-off for inspection in devtools.
+  const counts = { meshes: meshes.length, triangles: 0 };
+  for (const mesh of meshes) {
+    const g = mesh.geometry;
+    counts.triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+  }
+
+  const tankMaterial = materials.cadTank;
+  const tankDay = {
+    color: tankMaterial.color.clone(),
+    roughness: tankMaterial.roughness,
+    metalness: tankMaterial.metalness,
+    clearcoat: tankMaterial.clearcoat,
+  };
+  const xrayColor = hexColor(0x8edbe3);
+  for (const entry of innerParts) entry.mesh.visible = false;
+
+  let xray = 0;
+  let xrayTarget = 0;
+  let lastTime = 0;
+  const update = (dt = 0.016) => {
+    const frameDt = Math.max(0, Math.min(dt || 0.016, 0.08));
+    lastTime += frameDt;
+    xray += (xrayTarget - xray) * (1 - Math.exp(-frameDt * 7.5));
+    const m = xray;
+
+    // Fade the real CAD shell to a glassy cyan x-ray film, revealing only the
+    // internals that were actually present in the supplied mesh.
+    tankMaterial.opacity = THREE.MathUtils.lerp(1, 0.115, m);
+    tankMaterial.depthWrite = m < 0.2;
+    tankMaterial.color.copy(tankDay.color).lerp(xrayColor, m * 0.76);
+    tankMaterial.metalness = THREE.MathUtils.lerp(tankDay.metalness, 0.34, m);
+    tankMaterial.roughness = THREE.MathUtils.lerp(tankDay.roughness, 0.12, m);
+    tankMaterial.clearcoat = THREE.MathUtils.lerp(tankDay.clearcoat, 0.3, m);
+    tankMaterial.envMapIntensity = THREE.MathUtils.lerp(1.16, 1.75, m);
+    const showInside = m > 0.025;
+    for (const entry of innerParts) {
+      entry.mesh.visible = showInside;
+      if (showInside) {
+        const glow = 0.46 + 0.28 * m + Math.sin(lastTime * 1.7) * 0.055;
+        entry.material.emissiveIntensity = glow;
+        entry.material.opacity = 0.72 + m * 0.23;
+      }
+    }
+  };
+
+  // GLTFLoader may share one material between meshes; that is intentional for
+  // the tank so the fade is perfectly uniform across every shell island.
+  for (const key of ['cadRubber', 'cadAlloy', 'cadGraphite']) {
+    materials[key].envMapIntensity = 1.05;
+  }
+
+  return {
+    group: root,
+    meshes,
+    counts,
+    bounds: box,
+    size,
+    scale,
+    materials,
+    setXray(value) { xrayTarget = value ? 1 : 0; },
+    update,
+    get xrayMix() { return xray; },
+  };
+}
+
+function createCadMaterials() {
+  const physical = (options) => {
+    const material = new THREE.MeshPhysicalMaterial(options);
+    material.envMapIntensity = options.envMapIntensity ?? 1.1;
+    return material;
+  };
+  return {
+    cadTank: physical({
+      color: 0xb6c8cd, metalness: 0.86, roughness: 0.235,
+      clearcoat: 0.88, clearcoatRoughness: 0.16, envMapIntensity: 1.16,
+      transparent: true, opacity: 1,
+    }),
+    cadPearl: physical({
+      color: 0x92a8af, metalness: 0.52, roughness: 0.335,
+      clearcoat: 0.48, clearcoatRoughness: 0.2, envMapIntensity: 0.9,
+    }),
+    cadGraphite: physical({
+      color: 0x172d36, metalness: 0.58, roughness: 0.39, envMapIntensity: 1.06,
+    }),
+    cadRubber: new THREE.MeshStandardMaterial({
+      color: 0x080d12, metalness: 0.03, roughness: 0.84,
+    }),
+    cadAlloy: physical({
+      color: 0x819aa1, metalness: 0.82, roughness: 0.34,
+      clearcoat: 0.16, envMapIntensity: 1.02,
+    }),
+    cadWheel: physical({
+      color: 0x4f6870, metalness: 0.72, roughness: 0.43,
+      clearcoat: 0.1, envMapIntensity: 0.72,
+    }),
+    cadGlass: physical({
+      color: 0x0c3443, metalness: 0.52, roughness: 0.105,
+      clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.35,
+    }),
+    cadFitting: physical({
+      color: 0x899da4, metalness: 0.88, roughness: 0.285,
+      clearcoat: 0.25, envMapIntensity: 1.13,
+    }),
+    cadGauge: physical({
+      color: 0xf0bc7a, metalness: 0.70, roughness: 0.24,
+      emissive: 0x784010, emissiveIntensity: 0.18, envMapIntensity: 1.1,
+    }),
+    cadBrass: physical({
+      color: 0xdba16a, metalness: 0.82, roughness: 0.25,
+      emissive: 0x45200c, emissiveIntensity: 0.25, envMapIntensity: 1.1,
+    }),
+    cadPipe: physical({
+      color: 0x75c5d9, metalness: 0.72, roughness: 0.22,
+      emissive: 0x0b3648, emissiveIntensity: 0.45, envMapIntensity: 1.25,
+      transparent: true, opacity: 1,
+    }),
+    cadBaffle: physical({
+      color: 0x4ba0bc, metalness: 0.62, roughness: 0.28,
+      emissive: 0x07283d, emissiveIntensity: 0.45, envMapIntensity: 1.2,
+      transparent: true, opacity: 1,
+    }),
+  };
+}

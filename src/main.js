@@ -1,7 +1,7 @@
 import './styles.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { createTruck } from './truck.js';
+import { createCadTruck } from './cadTruck.js';
 import { HOME_VIEW, HOTSPOTS } from './data.js';
 import './guides.js';
 
@@ -29,6 +29,7 @@ const backHome = $('#backHome');
 const state = {
   selected: null,
   xray: false,
+  autoXray: false,
   spinning: false,
   dragging: false,
   ready: false,
@@ -75,7 +76,7 @@ const facingNormals = {
   tank: [0, 0.12, 1],
   station: [-1, 0.08, 0],
   valves: [0, 0.76, 0.65],
-  vaporizer: [0, -0.05, 1],
+  internals: [0, -0.05, 1],
   cab: [0.38, 0.3, 0.89],
   wheels: [0, 0.05, 1],
 };
@@ -165,11 +166,11 @@ function detailMarkup(item) {
       </div>
     </div>
     <div class="detail__note">
-      <span class="detail__note-tag">CONCEPT</span>
+      <span class="detail__note-tag">MODEL NOTE</span>
       <p>${item.modelNote}</p>
     </div>
     <div class="detail__foot">
-      <span><i></i>概念展示 · 非实车参数</span>
+      <span><i></i>参考网格 · 教学示意</span>
       <span>CRYO ATLAS / ${item.number}</span>
     </div>
   `;
@@ -182,6 +183,15 @@ function selectHotspot(id) {
   state.selected = id;
   state.spinning = false;
   syncSpinButton();
+  if (item.xrayOnly) {
+    if (!state.xray) {
+      state.autoXray = true;
+      setXray(true);
+    }
+  } else if (state.autoXray) {
+    state.autoXray = false;
+    setXray(false);
+  }
 
   experience.classList.add('has-focus');
   detail.innerHTML = detailMarkup(item);
@@ -215,6 +225,10 @@ function selectHotspot(id) {
 function clearSelection({ animate = true } = {}) {
   if (!state.selected) return;
   state.selected = null;
+  if (state.autoXray) {
+    state.autoXray = false;
+    setXray(false);
+  }
   experience.classList.remove('has-focus');
   detail.classList.remove('is-open');
   detail.setAttribute('aria-hidden', 'true');
@@ -244,12 +258,17 @@ function toggleSpin() {
   syncSpinButton();
 }
 
-function toggleXray() {
-  state.xray = !state.xray;
+function setXray(value) {
+  state.xray = Boolean(value);
   truck.setXray(state.xray);
   xrayToggle.setAttribute('aria-pressed', state.xray ? 'true' : 'false');
   xrayState.textContent = state.xray ? 'X-RAY · ON' : 'X-RAY · OFF';
   modeChip.classList.toggle('is-on', state.xray);
+}
+
+function toggleXray() {
+  state.autoXray = false;
+  setXray(!state.xray);
 }
 
 function resetView() {
@@ -682,10 +701,12 @@ async function init() {
 
   scene.add(new THREE.HemisphereLight(0xc2e6ff, 0x07161b, 0.66));
 
-  setLoader(53, '铸造车身与低温罐体');
+  setLoader(53, '载入参考模型 · 罐体与后部管路');
   await nextFrame();
 
-  truck = createTruck({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
+  // The supplied Rhino model's embedded render meshes are shipped as a compact
+  // GLB. Keep the former procedural truck.js in the repository as design history.
+  truck = await createCadTruck({ anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) });
   scene.add(truck.group);
   motes = createMotes();
   scene.add(motes);
@@ -779,7 +800,8 @@ function updateMarkers() {
     tmpVec.copy(anchorVec).project(camera);
     // Keep enough margin that a pill label never gets clipped by the viewport edge.
     const onScreen = tmpVec.z > -1 && tmpVec.z < 1 && tmpVec.x > -0.9 && tmpVec.x < 0.9 && tmpVec.y > -0.985 && tmpVec.y < 0.985;
-    const visible = state.ready && facing > 0.06 && onScreen;
+    const revealed = !item.xrayOnly || (truck?.xrayMix || 0) > 0.22;
+    const visible = state.ready && facing > 0.06 && onScreen && revealed;
     const x = (tmpVec.x * 0.5 + 0.5) * width;
     const y = (-tmpVec.y * 0.5 + 0.5) * height;
     // Keep labels out from under the top bar / bottom dock when orbiting near edges.

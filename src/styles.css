@@ -706,12 +706,19 @@ a:focus-visible {
   box-shadow: none;
 }
 
-.marker.is-dimmed {
+.marker.is-visible.is-dimmed {
   opacity: 0.42;
 }
 
-.marker.is-dimmed:hover {
+.marker.is-visible.is-dimmed:hover {
   opacity: 0.9;
+}
+
+/* While a detail card is open, the numbered rail is the switcher. Keeping only
+   the active in-scene marker avoids dim labels drifting behind the card/dock. */
+.has-focus .marker.is-visible.is-dimmed {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ==========================================================================
