@@ -4,6 +4,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createCadTruck } from './cadTruck.js';
 import { HOME_VIEW, HOTSPOTS } from './data.js';
 import './guides.js';
+import { BOX_GROUPS, BOX_PARTS, BOX_GLOSSARY } from './operationBox.js';
+import './v05.css';
 
 const TAU = Math.PI * 2;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -33,6 +35,7 @@ const state = {
   spinning: false,
   dragging: false,
   ready: false,
+  valvePart: null,
 };
 
 let renderer;
@@ -41,12 +44,16 @@ let camera;
 let truck;
 let motes;
 let clock;
+let valveLayer;
 let reducedMotion = false;
 let stageVisible = true;
 
 const markerElements = new Map();
 const chipElements = new Map();
 const markerData = new Map();
+const partElements = new Map();
+const BOX_COLORS = { manual: '#4aaef4', cutoff: '#ff8a74', gauge: '#f5c76a', drain: '#e8c68b' };
+const panelPointToWorld = ([x, y, z]) => new THREE.Vector3(-5.896 - z, 1.889 + y, x);
 
 // Camera, orbit and transition state ----------------------------------------
 const orbit = {
@@ -136,9 +143,102 @@ function buildInterface() {
       normal: new THREE.Vector3(...(facingNormals[item.id] || [0, 0, 1])).normalize(),
     });
   });
+
+  valveLayer = document.createElement('div');
+  valveLayer.className = 'valve-layer';
+  valveLayer.id = 'valveLayer';
+  valveLayer.setAttribute('aria-label', '操作箱彩色阀组 —— 点击名称查看作用');
+  experience.insertBefore(valveLayer, markersHost);
+  BOX_PARTS.forEach((part, index) => {
+    const pin = document.createElement('button');
+    pin.type = 'button';
+    pin.className = `vpin vpin--${part.slot}`;
+    pin.dataset.part = part.id;
+    pin.style.setProperty('--pin', BOX_COLORS[part.group]);
+    pin.setAttribute('aria-label', `${part.name}，${part.cue}。${part.role}`);
+    pin.setAttribute('aria-pressed', 'false');
+    pin.innerHTML = `<span class="vpin__dot" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span><span class="vpin__label">${part.name}</span>`;
+    pin.addEventListener('click', () => focusBoxPart(part.id, { from: 'pin' }));
+    valveLayer.appendChild(pin);
+    partElements.set(part.id, { el: pin, anchor: panelPointToWorld(part.local) });
+  });
+}
+
+function operationBoxMarkup(item) {
+  const groups = BOX_GROUPS.map((group) => {
+    const rows = BOX_PARTS.filter((part) => part.group === group.id)
+      .map((part) => {
+        const n = BOX_PARTS.indexOf(part) + 1;
+        return `<button class="valve-row" type="button" data-part="${part.id}" aria-pressed="false" style="--pin:${BOX_COLORS[group.id]}">
+          <span class="valve-row__index">${String(n).padStart(2, '0')}</span>
+          <span class="valve-row__body">
+            <span class="valve-row__head"><b>${part.name}</b><em>${part.cue}</em></span>
+            <span class="valve-row__role">${part.role}</span>
+            <small>${part.note}</small>
+          </span>
+        </button>`;
+      }).join('');
+    return `<section class="valve-group" style="--pin:${BOX_COLORS[group.id]}">
+      <header class="valve-group__head"><b>${group.label}</b><span>${group.hint}</span></header>
+      ${rows}
+    </section>`;
+  }).join('');
+  const glossary = BOX_GLOSSARY.map(([name, role]) => `<div class="valve-term"><dt>${name}</dt><dd>${role}</dd></div>`).join('');
+  return `
+    <div class="detail__top opbox__top">
+      <div class="detail__id"><span class="detail__num">${item.number}</span><span class="detail__section">${item.section}</span></div>
+      <div class="opbox__tools">
+        <button class="opbox__back" type="button" aria-label="关闭操作箱精读并返回整车">← 返回整车全景</button>
+        <button class="detail__close" type="button" aria-label="关闭装置说明并返回全景">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 3.2l9.6 9.6M12.8 3.2l-9.6 9.6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="opbox__eyebrow">${item.en}</div>
+    <h2 class="detail__title opbox__title">${item.title}</h2>
+    <p class="detail__summary opbox__summary">${item.summary}</p>
+    <div class="opbox__guide">
+      <span class="opbox__guide-dot" aria-hidden="true"></span>
+      <span><b>左右联动</b> 在左侧旋转、缩放，点车上的阀门标签；右侧对应条目同步高亮。反过来点右侧条目，左侧标签也会亮起。</span>
+    </div>
+    <div class="opbox__current" aria-live="polite"><span>当前指认</span><b id="currentValveName">—</b></div>
+    <div class="valve-list">${groups}</div>
+    <section class="valve-glossary" aria-label="其他常见阀类速查">
+      <h3>补全速查 <small>720 云操作箱还提到这些阀</small></h3>
+      <dl>${glossary}</dl>
+    </section>
+    <p class="opbox__boundary">教学声明：图中九个标注点、颜色与阀型是帮助入门的原创示意，不是该车的阀门清单、位号图或可操作模拟器。真实阀位、作用与开关状态以车辆有效说明书和现场指挥为准。</p>
+    <div class="detail__foot"><span><i></i>操作箱 · 逐项精读</span><span>CRYO ATLAS / ${item.number}</span></div>`;
+}
+
+function applyValveHighlight({ scrollRow = false, from = 'row' } = {}) {
+  const activeId = state.valvePart;
+  partElements.forEach(({ el }, id) => {
+    const active = id === activeId;
+    el.classList.toggle('is-current', active);
+    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  let activeRow = null;
+  detail.querySelectorAll('.valve-row').forEach((row) => {
+    const active = row.dataset.part === activeId;
+    row.classList.toggle('is-current', active);
+    row.setAttribute('aria-pressed', active ? 'true' : 'false');
+    if (active) activeRow = row;
+  });
+  const part = BOX_PARTS.find((entry) => entry.id === activeId);
+  const current = detail.querySelector('#currentValveName');
+  if (current) current.textContent = part ? `${part.name} · ${part.cue}` : '请选择一个阀门或仪表';
+  if (scrollRow && activeRow && from === 'pin') activeRow.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+
+function focusBoxPart(id, { from = 'row' } = {}) {
+  if (!BOX_PARTS.some((entry) => entry.id === id)) return;
+  state.valvePart = id;
+  applyValveHighlight({ scrollRow: from === 'pin', from });
 }
 
 function detailMarkup(item) {
+  if (item.operationBox) return operationBoxMarkup(item);
   const facts = item.facts
     .map((fact) => `<div class="detail__fact"><strong>${fact.value}</strong><span>${fact.label}</span></div>`)
     .join('');
@@ -205,6 +305,7 @@ function selectHotspot(id) {
   experience.classList.add('has-focus');
   detail.innerHTML = detailMarkup(item);
   detail.style.setProperty('--accent', item.accent);
+  detail.classList.toggle('operation-detail', Boolean(item.operationBox));
   detail.classList.add('is-open');
   detail.setAttribute('aria-hidden', 'false');
   detail.classList.remove('is-refreshing');
@@ -213,6 +314,15 @@ function selectHotspot(id) {
   detail.classList.add('is-refreshing');
   const closeButton = detail.querySelector('.detail__close');
   if (closeButton) closeButton.addEventListener('click', () => clearSelection());
+  state.valvePart = item.operationBox ? BOX_PARTS[0].id : null;
+  if (item.operationBox) {
+    detail.querySelectorAll('.valve-row').forEach((row) => {
+      row.addEventListener('click', () => focusBoxPart(row.dataset.part));
+    });
+    detail.querySelector('.opbox__back')?.addEventListener('click', () => clearSelection());
+    applyValveHighlight();
+  }
+  experience.classList.toggle('is-valves', Boolean(item.operationBox) && !state.xray);
 
   activeNumber.textContent = item.number;
   chipElements.forEach((chip, chipId) => {
@@ -234,12 +344,15 @@ function selectHotspot(id) {
 function clearSelection({ animate = true } = {}) {
   if (!state.selected) return;
   state.selected = null;
+  state.valvePart = null;
   if (state.autoXray) {
     state.autoXray = false;
     setXray(false);
   }
   experience.classList.remove('has-focus');
+  experience.classList.remove('is-valves');
   detail.classList.remove('is-open');
+  detail.classList.remove('operation-detail');
   detail.setAttribute('aria-hidden', 'true');
   activeNumber.textContent = '全部';
   chipElements.forEach((chip) => {
@@ -273,6 +386,7 @@ function setXray(value) {
   xrayToggle.setAttribute('aria-pressed', state.xray ? 'true' : 'false');
   xrayState.textContent = state.xray ? 'X-RAY · ON' : 'X-RAY · OFF';
   modeChip.classList.toggle('is-on', state.xray);
+  experience.classList.toggle('is-valves', state.selected === 'station' && !state.xray);
 }
 
 function toggleXray() {
@@ -315,7 +429,7 @@ function isPortrait() {
 function usesWideLens() {
   // All compact layouts use the slightly wider lens, including small landscape
   // foldables and narrow desktop windows. Tall tablets get it via the aspect test.
-  return host.clientWidth <= 760 || isPortrait();
+  return host.clientWidth <= 760 || isPortrait() || window.innerHeight <= 620;
 }
 
 function lensFov() {
@@ -330,23 +444,50 @@ function viewToOrbit(view, focus) {
   const baseRadius = offset.length();
 
   if (focus) {
-    // Match the desktop subject width, then give tall screens a little more air.
-    // This is aspect-driven, so it also behaves on square-ish foldable screens.
-    const factor = clamp(1 / aspect, 1, 2.32);
-    offset.multiplyScalar(factor);
-    if (usesWideLens()) target.y -= host.clientWidth <= 760 ? 0.55 : 0.3;
+    if (state.selected === 'station') {
+      // The teaching panel is 1.34 world units wide. Frame it front-on as the
+      // sole subject of the stage, then slide the optical axis to the centre
+      // of the space that remains beside the inspector.
+      const shortLandscape = window.innerWidth >= 640 && window.innerHeight <= 620 && window.innerWidth > window.innerHeight;
+      const sideDock = window.innerWidth > 1020 || shortLandscape;
+      const fraction = isPortrait() ? 0.86 : shortLandscape ? 0.44 : 0.5;
+      const desiredRadius = 1.34 / (fraction * 2 * tanHalf * aspect);
+      offset.setLength(desiredRadius);
+      if (sideDock) {
+        const inspector = shortLandscape
+          ? clamp(0.44 * window.innerWidth, 320, 388)
+          : clamp(0.35 * window.innerWidth, 430, 500);
+        const visibleWidth = 2 * desiredRadius * tanHalf * aspect;
+        const shift = (inspector / (2 * window.innerWidth)) * visibleWidth;
+        const forward = offset.clone().multiplyScalar(-1);
+        const screenRight = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+        target.addScaledVector(screenRight, shift);
+      }
+    } else {
+      // Match the desktop subject width; compact landscape screens zoom in too.
+      let factor = clamp(1 / aspect, 1, 2.32);
+      if (window.innerHeight <= 620 && aspect > 1) factor = clamp(1 / aspect, 0.45, 1);
+      offset.multiplyScalar(factor);
+      if (usesWideLens() && window.innerHeight > 620) target.y -= host.clientWidth <= 760 ? 0.55 : 0.3;
+    }
   } else {
     // Keep the whole hero vehicle in frame at every width without making it
     // needlessly small on ordinary desktop monitors.
     const tallPhone = aspect < 0.62;
-    const desiredWidth = tallPhone ? 19.2 : 17.4;
+    const shortLandscape = window.innerWidth >= 640 && window.innerHeight <= 620 && window.innerWidth > window.innerHeight;
+    const desiredWidth = tallPhone ? 17.2 : shortLandscape ? 22.2 : aspect > 1.7 ? 17.4 : 17.2;
     const baseVisibleWidth = 2 * baseRadius * tanHalf * aspect;
-    const factor = clamp(desiredWidth / baseVisibleWidth, 1, 2.12);
+    const factor = clamp(desiredWidth / baseVisibleWidth, 0.35, 2.12);
     offset.multiplyScalar(factor);
     const recenter = clamp((1.18 - aspect) / 0.4, 0, 1);
-    if (recenter > 0) target.x = lerp(target.x, tallPhone ? 0.42 : 0.18, recenter);
+    if (recenter > 0) target.x = lerp(target.x, tallPhone ? 0.12 : 0.05, recenter);
     if (host.clientWidth <= 760) target.y += 3.0;
     else if (isPortrait()) target.y += 0.5;
+    if (shortLandscape) {
+      // Phones on their side: keep the vehicle clear of the small title block.
+      target.x -= 2.45;
+      target.y -= 0.35;
+    }
   }
 
   const radius = offset.length();
@@ -360,7 +501,7 @@ function viewToOrbit(view, focus) {
 
 function applyOrbitToCamera() {
   orbit.phi = clamp(orbit.phi, 0.28, 1.505);
-  orbit.radius = clamp(orbit.radius, 4.4, usesWideLens() ? 58 : 42);
+  orbit.radius = clamp(orbit.radius, state.selected === 'station' ? 1.45 : 4.4, usesWideLens() ? 58 : 42);
   const sinPhi = Math.sin(orbit.phi);
   camera.position.set(
     orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
@@ -507,6 +648,7 @@ function getPinchDistance() {
 }
 
 function installUiHandlers() {
+  $('#openOperationBox')?.addEventListener('click', () => selectHotspot('station'));
   $('#brandHome').addEventListener('click', (event) => {
     event.preventDefault();
     goHome();
@@ -819,6 +961,24 @@ function updateMarkers() {
     marker.tabIndex = visible ? 0 : -1;
     marker.setAttribute('aria-hidden', visible ? 'false' : 'true');
   }
+
+  if (!valveLayer) return;
+  const showParts = state.selected === 'station' && !state.xray && state.ready;
+  const hostRect = host.getBoundingClientRect();
+  const dockRect = detail.getBoundingClientRect();
+  const sideDock = showParts && dockRect.height > hostRect.height * 0.62 && dockRect.width < hostRect.width * 0.56;
+  const rightLimit = (sideDock ? dockRect.left - hostRect.left - 12 : hostRect.width - 18);
+  const bottomLimit = sideDock ? hostRect.height - 14 : dockRect.top - hostRect.top - 10;
+  partElements.forEach(({ el, anchor }) => {
+    tmpVec.copy(anchor).project(camera);
+    const x = (tmpVec.x * 0.5 + 0.5) * width;
+    const y = (-tmpVec.y * 0.5 + 0.5) * height;
+    const visible = showParts && tmpVec.z > -1 && tmpVec.z < 1 && x > 46 && x < rightLimit && y > 98 && y < bottomLimit;
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+    el.classList.toggle('is-visible', visible);
+    el.tabIndex = visible ? 0 : -1;
+    el.setAttribute('aria-hidden', visible ? 'false' : 'true');
+  });
 }
 
 function tick(dt, force = false) {

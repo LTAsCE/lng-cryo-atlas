@@ -1,7 +1,7 @@
 export const HOME_VIEW = {
-  // The off-centre pivot leaves breathing room for the editorial title on the left.
-  position: [14.62, 7.17, 22.32],
-  target: [-1.45, 1.92, 0],
+  // v0.5：标题缩成左上角的小型说明，整车回到画面中心并更大。
+  position: [17.97, 7.05, 22.32],
+  target: [1.9, 1.9, 0],
 };
 
 export const HOTSPOTS = [
@@ -28,15 +28,16 @@ export const HOTSPOTS = [
   {
     id: 'station',
     number: '02',
-    short: '后部管路',
-    title: '后部管路与操作区',
-    en: 'REAR PIPE MANIFOLD',
-    section: '装卸与监控',
+    short: '操作箱',
+    title: '操作箱 · 逐阀精读',
+    en: 'OPERATION BOX · VALVE ATLAS',
+    section: '重点教学区',
     accent: '#ffb45e',
-    anchor: [-5.25, 2.2, 0.68],
-    view: { position: [-10.6, 3.8, 6.9], target: [-4.9, 2.08, 0.55] },
+    anchor: [-6.15, 2.05, 0.06],
+    view: { position: [-9.866, 2.429, 1.06], target: [-6.05, 1.889, 0] },
+    operationBox: true,
     summary:
-      '车尾是阀件、管路和装卸连接最集中的区域。参考 CAD 提供围板、接管和管线骨架；叠加的橙色边框教学面板，借用 720 云实物“蓝色手轮、红色顶帽、黄铜仪表”的识别色，把抽象管路转译成一眼能分辨的手动、气动与仪表三类视觉线索。',
+      '车尾操作箱是整车的“仪表盘”。这里把管路、手轮、执行器与仪表集中到一个精读视角：放大左侧模型，直接点车上的标签，就能同步查看名称与作用。',
     facts: [
       { value: '多支路集管', label: '车尾管道层的观察点' },
       { value: '装卸接口', label: '管路集中布置区域' },
