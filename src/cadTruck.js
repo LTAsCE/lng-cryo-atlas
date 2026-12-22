@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import referenceModelUrl from './assets/lng-reference-truck.glb?url';
 import { createDetailRig } from './detailRig.js';
+import { applyStudioFinishes, attachSurfaceUvs } from './surfaceDetail.js';
 
 /**
  * Reference CAD truck for the LNG field atlas.
@@ -46,6 +47,10 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   size = box.getSize(new THREE.Vector3());
 
   const materials = createCadMaterials();
+  // The CAD export has normals but no UVs or image textures. Generate subtle
+  // tileable PBR maps in-browser and give each solid its own surface grain.
+  applyStudioFinishes(materials, { anisotropy });
+  attachSurfaceUvs(root);
   // An additive, original "720 tour" finish layer: orange/white tank livery and
   // a colour-coded service panel. Kept as a sibling of the transformed CAD
   // root because the rig is authored directly in the normalised world frame.
@@ -116,7 +121,7 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     tankMaterial.metalness = THREE.MathUtils.lerp(tankDay.metalness, 0.34, m);
     tankMaterial.roughness = THREE.MathUtils.lerp(tankDay.roughness, 0.12, m);
     tankMaterial.clearcoat = THREE.MathUtils.lerp(tankDay.clearcoat, 0.3, m);
-    tankMaterial.envMapIntensity = THREE.MathUtils.lerp(1.16, 1.75, m);
+    tankMaterial.envMapIntensity = THREE.MathUtils.lerp(tankDay.envMapIntensity, 1.75, m);
     const showInside = m > 0.025;
     for (const entry of innerParts) {
       entry.mesh.visible = showInside;
@@ -166,26 +171,27 @@ function createCadMaterials() {
       clearcoat: 0.48, clearcoatRoughness: 0.2, envMapIntensity: 0.9,
     }),
     cadGraphite: physical({
-      color: 0x172d36, metalness: 0.58, roughness: 0.39, envMapIntensity: 1.06,
+      color: 0x172a31, metalness: 0.42, roughness: 0.56, envMapIntensity: 0.88,
     }),
     cadRubber: new THREE.MeshStandardMaterial({
-      color: 0x080d12, metalness: 0.03, roughness: 0.84,
+      color: 0x0a0c10, metalness: 0.02, roughness: 0.98,
     }),
     cadAlloy: physical({
-      color: 0x819aa1, metalness: 0.82, roughness: 0.34,
-      clearcoat: 0.16, envMapIntensity: 1.02,
+      color: 0x8da2a7, metalness: 0.9, roughness: 0.48,
+      clearcoat: 0.18, clearcoatRoughness: 0.27, envMapIntensity: 1.12,
     }),
     cadWheel: physical({
-      color: 0x4f6870, metalness: 0.72, roughness: 0.43,
-      clearcoat: 0.1, envMapIntensity: 0.72,
+      color: 0x526469, metalness: 0.78, roughness: 0.54,
+      clearcoat: 0.14, clearcoatRoughness: 0.32, envMapIntensity: 0.86,
     }),
     cadGlass: physical({
-      color: 0x0c3443, metalness: 0.52, roughness: 0.105,
-      clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.35,
+      color: 0x071d27, metalness: 0.02, roughness: 0.105,
+      clearcoat: 1, clearcoatRoughness: 0.055, envMapIntensity: 1.9,
+      ior: 1.52, specularIntensity: 1,
     }),
     cadFitting: physical({
-      color: 0x899da4, metalness: 0.88, roughness: 0.285,
-      clearcoat: 0.25, envMapIntensity: 1.13,
+      color: 0x8c9da1, metalness: 0.93, roughness: 0.4,
+      clearcoat: 0.2, clearcoatRoughness: 0.24, envMapIntensity: 1.1,
     }),
     cadGauge: physical({
       color: 0xf0bc7a, metalness: 0.70, roughness: 0.24,

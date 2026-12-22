@@ -33,38 +33,38 @@ function physical(color, options = {}) {
 
 function createRigMaterials() {
   return {
-    steel: physical(0xa9b9bc, { metalness: 0.9, roughness: 0.23, envMapIntensity: 1.2 }),
-    steelDark: physical(0x45616a, { metalness: 0.82, roughness: 0.3, envMapIntensity: 1.05 }),
-    blueWheel: physical(0x258bd2, {
-      metalness: 0.3, roughness: 0.23, clearcoat: 0.86, clearcoatRoughness: 0.15,
-      emissive: 0x082d56, emissiveIntensity: 0.34, envMapIntensity: 1.1,
+    steel: physical(0xa9b9bc, { metalness: 0.92, roughness: 0.27, clearcoat: 0.14, envMapIntensity: 1.2 }),
+    steelDark: physical(0x45616a, { metalness: 0.86, roughness: 0.33, clearcoat: 0.08, envMapIntensity: 1.05 }),
+    blueWheel: physical(0x1979b8, {
+      metalness: 0.23, roughness: 0.29, clearcoat: 0.78, clearcoatRoughness: 0.17,
+      emissive: 0x061b2e, emissiveIntensity: 0.08, envMapIntensity: 1.05,
     }),
-    blueDeep: physical(0x0e4f83, { metalness: 0.44, roughness: 0.26, emissive: 0x031d30, emissiveIntensity: 0.3 }),
-    actuator: physical(0x3f7fa5, {
-      metalness: 0.66, roughness: 0.25, clearcoat: 0.55,
-      emissive: 0x062435, emissiveIntensity: 0.28, envMapIntensity: 1.1,
+    blueDeep: physical(0x0d4a76, { metalness: 0.36, roughness: 0.31, clearcoat: 0.55, emissive: 0x03121e, emissiveIntensity: 0.06 }),
+    actuator: physical(0x347594, {
+      metalness: 0.56, roughness: 0.3, clearcoat: 0.42, clearcoatRoughness: 0.2,
+      emissive: 0x041722, emissiveIntensity: 0.07, envMapIntensity: 1.05,
     }),
-    redCap: physical(0xe8583d, {
-      metalness: 0.2, roughness: 0.27, clearcoat: 0.8, clearcoatRoughness: 0.16,
-      emissive: 0x5a1509, emissiveIntensity: 0.36, envMapIntensity: 0.95,
+    redCap: physical(0xd84b30, {
+      metalness: 0.18, roughness: 0.3, clearcoat: 0.76, clearcoatRoughness: 0.18,
+      emissive: 0x380c04, emissiveIntensity: 0.08, envMapIntensity: 0.98,
     }),
-    redDeep: physical(0x9e3023, { metalness: 0.26, roughness: 0.32, clearcoat: 0.4 }),
-    brass: physical(0xd4a15d, {
-      metalness: 0.86, roughness: 0.24, clearcoat: 0.22,
-      emissive: 0x3b210b, emissiveIntensity: 0.2, envMapIntensity: 1.14,
+    redDeep: physical(0x922b1e, { metalness: 0.24, roughness: 0.35, clearcoat: 0.3, emissive: 0x260703, emissiveIntensity: 0.05 }),
+    brass: physical(0xca9855, {
+      metalness: 0.9, roughness: 0.26, clearcoat: 0.12,
+      emissive: 0x231205, emissiveIntensity: 0.045, envMapIntensity: 1.15,
     }),
-    brassDark: physical(0x8f6a40, { metalness: 0.86, roughness: 0.3, envMapIntensity: 1 }),
-    safetyYellow: physical(0xf2bc46, {
-      metalness: 0.16, roughness: 0.28, clearcoat: 0.6, emissive: 0x3c2602, emissiveIntensity: 0.28,
+    brassDark: physical(0x89643d, { metalness: 0.88, roughness: 0.32, clearcoat: 0.1, envMapIntensity: 1 }),
+    safetyYellow: physical(0xe6ad37, {
+      metalness: 0.17, roughness: 0.32, clearcoat: 0.55, emissive: 0x2c1a00, emissiveIntensity: 0.06,
     }),
-    orange: physical(0xf27a36, {
-      metalness: 0.36, roughness: 0.26, clearcoat: 0.68, clearcoatRoughness: 0.18,
-      emissive: 0x4b1603, emissiveIntensity: 0.24, envMapIntensity: 1,
+    orange: physical(0xe77532, {
+      metalness: 0.24, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.19,
+      emissive: 0x2a0b01, emissiveIntensity: 0.06, envMapIntensity: 0.95,
     }),
-    board: physical(0x102832, { metalness: 0.5, roughness: 0.3, clearcoat: 0.36, envMapIntensity: 0.78 }),
-    charcoal: physical(0x0b181e, { metalness: 0.25, roughness: 0.5, clearcoat: 0.12, envMapIntensity: 0.6 }),
-    enamelIvory: physical(0xf4ead2, { metalness: 0.05, roughness: 0.36, clearcoat: 0.4, envMapIntensity: 0.7 }),
-    hub: physical(0x172b35, { metalness: 0.65, roughness: 0.32 }),
+    board: physical(0x0f242d, { metalness: 0.34, roughness: 0.35, clearcoat: 0.32, clearcoatRoughness: 0.27, envMapIntensity: 0.8 }),
+    charcoal: physical(0x0b181e, { metalness: 0.24, roughness: 0.56, clearcoat: 0.1, envMapIntensity: 0.6 }),
+    enamelIvory: physical(0xeee5cf, { metalness: 0.05, roughness: 0.39, clearcoat: 0.4, envMapIntensity: 0.7 }),
+    hub: physical(0x172b35, { metalness: 0.58, roughness: 0.36, clearcoat: 0.18 }),
   };
 }
 
@@ -163,12 +163,17 @@ function makeLiveryTexture() {
 function createTankLivery(anisotropy = 8) {
   const texture = makeLiveryTexture();
   texture.anisotropy = Math.min(8, anisotropy || 8);
+  // Keep the identity artwork crisp and readable over the bright tank. It is
+  // an intentional graphic layer rather than a lit physical part.
   const material = new THREE.MeshBasicMaterial({
     map: texture,
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
     toneMapped: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
 
   const x0 = -4.48;
