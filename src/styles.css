@@ -277,6 +277,14 @@ a:focus-visible {
   color: var(--ink);
 }
 
+.topbar__nav a.topbar__feedback {
+  color: var(--warm);
+}
+
+.topbar__nav a.topbar__feedback:hover {
+  color: #fff1d9;
+}
+
 .topbar__nav a[aria-current="page"] {
   color: #042127;
   background: var(--accent);

@@ -1,4 +1,5 @@
 import './knowledge.css';
+import { initFeedback } from './feedback.js';
 
 /* ---------------------------------------------------------------------------
  * CRYO ATLAS · FIELD GUIDE
@@ -632,6 +633,7 @@ const fieldGuideMarkup = `
       <a href="#systems" data-section="systems">02 系统图谱</a>
       <a href="#flows" data-section="flows">03 装卸原理</a>
       <a href="#response" data-section="response">04 消防处置</a>
+      <a href="#feedback">意见反馈</a>
     </nav>
     <a class="fg-bar__back" href="#experience"><span aria-hidden="true">↺</span><span>回到 3D 整车</span></a>
   </div>
@@ -802,11 +804,59 @@ const fieldGuideMarkup = `
       </div>
     </section>
 
+    <section class="feedback" id="feedback" aria-labelledby="feedbackTitle">
+      <div class="fg-wrap">
+        <header class="fb-head">
+          <div>
+            <span class="fb-kicker">OPEN REVIEW · 公开评审</span>
+            <h2 id="feedbackTitle">把看到的，<em>留下来。</em></h2>
+          </div>
+          <p class="fb-head__copy">这页是持续修订的教学展示。发现标注错位、术语不准、材质不自然，或想补充新的装置说明，都可以公开提交；每一条意见都有编号，方便回查、讨论和关闭。</p>
+        </header>
+
+        <div class="fb-board">
+          <article class="fb-intro">
+            <span class="fb-eyebrow">HOW TO LEAVE FEEDBACK</span>
+            <h3>在线提交一条修改建议</h3>
+            <p>反馈保存在本项目的 GitHub Issues 中，打开页面就能阅读；提交或追评需要登录 GitHub 账号，不会在本站收集密码或个人信息。</p>
+            <ol class="fb-steps">
+              <li><b>01</b><span>点下方<strong>“在 GitHub 提交公开意见”</strong>，标题和表单已为你预填。</span></li>
+              <li><b>02</b><span>写清<strong>页面 / 模块、看到的问题、希望怎么改</strong>，需要时附截图或资料链接。</span></li>
+              <li><b>03</b><span>发布后告诉维护者<strong>“按第 #编号 条意见修改”</strong>，即可定位到这一条。</span></li>
+              <li><b>04</b><span>修改完成并在 Issue 回复后关闭；关掉的建议仍保留在下方列表供回查。</span></li>
+            </ol>
+            <div class="fb-actions">
+              <a class="fb-btn fb-btn--primary" href="https://github.com/LTAsCE/lng-cryo-atlas/issues/new" target="_blank" rel="noopener noreferrer" data-feedback-new>在 GitHub 提交公开意见 <span aria-hidden="true">↗</span></a>
+              <a class="fb-btn fb-btn--quiet" href="https://github.com/LTAsCE/lng-cryo-atlas/issues" target="_blank" rel="noopener noreferrer">查看全部 Issues</a>
+            </div>
+            <p class="fb-note">GitHub Issue 是公开页面。请勿在标题、正文、截图或附件里填写手机号、车牌、企业内部资料、账号密码等敏感信息。</p>
+          </article>
+
+          <article class="fb-inbox" aria-label="公开修改意见列表">
+            <header class="fb-inbox__head">
+              <div class="fb-inbox__title">
+                <h3>大家提出的意见</h3>
+                <span class="fb-count" data-feedback-count aria-label="意见数量">—</span>
+              </div>
+              <button type="button" class="fb-refresh" data-feedback-refresh aria-label="刷新公开意见">↻ 刷新</button>
+            </header>
+            <div class="fb-list" data-feedback-list aria-live="polite">
+              <div class="fb-empty"><div><strong>正在读取公开意见…</strong><p>正在从项目的 GitHub Issues 获取最新反馈。</p></div></div>
+            </div>
+            <footer class="fb-inbox__foot">
+              <span data-feedback-status>只读取公开 Issue · 不在本站保存访客数据</span>
+              <a href="https://github.com/LTAsCE/lng-cryo-atlas/issues" target="_blank" rel="noopener noreferrer">在 GitHub 打开全部讨论 ↗</a>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <footer class="fg-footer">
       <div class="fg-wrap fg-footer__inner">
         <div class="fg-footer__brand"><b>CRYO ATLAS</b><span>移动的低温能源 · 可读的运输装备</span></div>
         <p>展示初稿 v0.6 · 参考 CAD + 720 配色 + PBR 材质精修，不构成实车参数、作业规程或现场处置依据。</p>
-        <div class="fg-footer__links"><a href="#experience">三维整车</a><a href="#systems">系统图谱</a><a href="#flows">装卸原理</a><a href="#response">消防处置</a></div>
+        <div class="fg-footer__links"><a href="#experience">三维整车</a><a href="#systems">系统图谱</a><a href="#flows">装卸原理</a><a href="#response">消防处置</a><a href="#feedback">在线意见</a></div>
       </div>
     </footer>
   </div>`;
@@ -1000,3 +1050,4 @@ function initFieldGuide() {
 }
 
 initFieldGuide();
+initFeedback();
