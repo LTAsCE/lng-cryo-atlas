@@ -61,6 +61,7 @@ const orbit = {
   phi: 1.2,
   radius: 23,
   target: new THREE.Vector3(),
+  lensShift: 0,
 };
 const transition = {
   active: false,
@@ -199,7 +200,7 @@ function operationBoxMarkup(item) {
     <p class="detail__summary opbox__summary">${item.summary}</p>
     <div class="opbox__guide">
       <span class="opbox__guide-dot" aria-hidden="true"></span>
-      <span><b>实件标注</b> 左侧是参考 CAD 自带的真实操作箱，点击模型编号或右侧条目可同步查看。四项对应源模型的网格分组，不把未命名的小阀硬贴成实车位号。</span>
+      <span><b>自由观察</b> 在左侧模型上拖动可绕箱体旋转，滚轮或双指捏合可缩放；点击模型编号或右侧条目可同步查看。四项对应源模型的网格分组，不把未命名的小阀硬贴成实车位号。</span>
     </div>
     <div class="opbox__current" aria-live="polite"><span>当前查看</span><b id="currentValveName">—</b></div>
     <div class="valve-list">${groups}</div>
@@ -445,6 +446,7 @@ function viewToOrbit(view, focus) {
   const aspect = host.clientWidth / Math.max(1, host.clientHeight);
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(lensFov() / 2));
   const baseRadius = offset.length();
+  let lensShift = 0;
 
   if (focus) {
     if (state.selected === 'station') {
@@ -464,10 +466,10 @@ function viewToOrbit(view, focus) {
       offset.setLength(desiredRadius);
       if (portrait) target.y -= 0.82;
       if (sideDock) {
-        const shift = (inspector * 0.5) * (2 * desiredRadius * tanHalf * aspect / window.innerWidth);
-        const forward = offset.clone().multiplyScalar(-1);
-        const screenRight = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
-        target.addScaledVector(screenRight, shift);
+        // Keep orbit.target on the genuine cabinet centre. The lens (rather
+        // than the rotation pivot) is offset, so drag and zoom stay centred on
+        // the part while it is displayed in the left stage.
+        lensShift = inspector * 0.5;
       }
     } else {
       // Match the desktop subject width; compact landscape screens zoom in too.
@@ -502,12 +504,18 @@ function viewToOrbit(view, focus) {
     phi: Math.acos(clamp(offset.y / radius, -1, 1)),
     radius,
     target,
+    lensShift,
   };
 }
 
 function applyOrbitToCamera() {
   orbit.phi = clamp(orbit.phi, 0.28, 1.505);
-  orbit.radius = clamp(orbit.radius, state.selected === 'station' ? 1.45 : 4.4, usesWideLens() ? 58 : 42);
+  const stationMode = state.selected === 'station';
+  orbit.radius = clamp(
+    orbit.radius,
+    stationMode ? 1.15 : 4.4,
+    stationMode ? (usesWideLens() ? 32 : 26) : (usesWideLens() ? 58 : 42)
+  );
   const sinPhi = Math.sin(orbit.phi);
   camera.position.set(
     orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
@@ -515,6 +523,16 @@ function applyOrbitToCamera() {
     orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
   );
   camera.lookAt(orbit.target);
+  const width = host.clientWidth;
+  const height = host.clientHeight;
+  if (Math.abs(orbit.lensShift || 0) > 0.01) {
+    // A positive horizontal view offset crops the projection window from the
+    // right, so the optical axis (the cabinet's real orbit centre) lands in
+    // the middle of the left stage. The camera still orbits that same centre.
+    camera.setViewOffset(width, height, orbit.lensShift, 0, width, height);
+  } else if (camera.view && camera.view.enabled) {
+    camera.clearViewOffset();
+  }
   camera.updateMatrixWorld();
 }
 
@@ -523,6 +541,7 @@ function snapToOrbit(next) {
   orbit.phi = next.phi;
   orbit.radius = next.radius;
   orbit.target.copy(next.target);
+  orbit.lensShift = next.lensShift || 0;
 }
 
 function moveCameraTo(view, { duration = 1.2, focus = Boolean(state.selected) } = {}) {
@@ -537,6 +556,7 @@ function moveCameraTo(view, { duration = 1.2, focus = Boolean(state.selected) } 
     phi: orbit.phi,
     radius: orbit.radius,
     target: orbit.target.clone(),
+    lensShift: orbit.lensShift || 0,
   };
   transition.to = to;
   transition.elapsed = 0;
@@ -626,16 +646,21 @@ function installControls() {
   dom.addEventListener(
     'wheel',
     (event) => {
-      // The exhibit now lives at the top of a long teaching page. Leave a plain
-      // wheel/two-finger swipe to vertical scrolling; Ctrl/Cmd + wheel (including
-      // trackpad pinch, which browsers report as ctrl+wheel) still zooms the model.
-      if (!event.ctrlKey && !event.metaKey) return;
+      // At the top of the long teaching page a plain wheel scrolls the page.
+      // Once a detail is focused, the same wheel over the model zooms its view;
+      // Ctrl/Cmd + wheel always zooms (trackpad pinch reports ctrl+wheel).
+      if (!event.ctrlKey && !event.metaKey && !state.selected) return;
       event.preventDefault();
       cancelTransition();
       velocity.theta = 0;
       velocity.phi = 0;
       const factor = Math.exp(clamp(event.deltaY, -260, 260) * 0.00105);
-      orbit.radius = clamp(orbit.radius * factor, 4.4, usesWideLens() ? 58 : 42);
+      const stationMode = state.selected === 'station';
+      orbit.radius = clamp(
+        orbit.radius * factor,
+        stationMode ? 1.15 : 4.4,
+        stationMode ? (usesWideLens() ? 32 : 26) : (usesWideLens() ? 58 : 42)
+      );
     },
     { passive: false }
   );
@@ -925,6 +950,7 @@ function updateOrbit(dt) {
     orbit.phi = lerp(a.phi, b.phi, k);
     orbit.radius = lerp(a.radius, b.radius, k);
     orbit.target.lerpVectors(a.target, b.target, k);
+    orbit.lensShift = lerp(a.lensShift || 0, b.lensShift || 0, k);
     if (raw >= 1) transition.active = false;
     return;
   }

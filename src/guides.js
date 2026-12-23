@@ -627,7 +627,7 @@ const fieldGuideMarkup = `
   <div class="fg-bar" id="fgBar">
     <a class="fg-bar__brand" href="#experience" aria-label="CRYO ATLAS 返回三维整车">
       <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M22 3.5 38 12.8v18.4L22 40.5 6 31.2V12.8L22 3.5Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M22 12.5v19M13.8 17.2l16.4 9.6M30.2 17.2l-16.4 9.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="22" cy="22" r="3.2" fill="currentColor"/></svg>
-      <span><b>CRYO ATLAS</b><small>FIELD GUIDE · 初稿 v0.7</small></span>
+      <span><b>CRYO ATLAS</b><small>FIELD GUIDE · 初稿 v0.8</small></span>
     </a>
     <nav class="fg-bar__links" aria-label="图谱章节">
       <a href="#systems" data-section="systems">02 系统图谱</a>
@@ -855,7 +855,7 @@ const fieldGuideMarkup = `
     <footer class="fg-footer">
       <div class="fg-wrap fg-footer__inner">
         <div class="fg-footer__brand"><b>CRYO ATLAS</b><span>移动的低温能源 · 可读的运输装备</span></div>
-        <p>展示初稿 v0.7 · 真实后箱与分系统观察；教学示意不构成实车参数、作业规程或现场处置依据。</p>
+        <p>展示初稿 v0.8 · 高精后箱与分系统聚焦；教学示意不构成实车参数、作业规程或现场处置依据。</p>
         <div class="fg-footer__links"><a href="#experience">三维整车</a><a href="#systems">系统图谱</a><a href="#flows">装卸原理</a><a href="#response">消防处置</a><a href="#feedback">在线意见</a></div>
       </div>
     </footer>

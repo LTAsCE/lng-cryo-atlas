@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import referenceModelUrl from './assets/lng-reference-truck.glb?url';
+import serviceCabinetUrl from './assets/lng-service-cabinet.glb?url';
 import { createDetailRig } from './detailRig.js';
 import { applyStudioFinishes, attachSurfaceUvs } from './surfaceDetail.js';
 
@@ -18,6 +19,10 @@ const DISPLAY_CENTER_X = 0.92;
 const DISPLAY_CENTER_Z = 0.0;
 const GROUND_Y = 0.018;
 const XRAY_DEPTH_ORDER = ['cad-tank-internals', 'cad-baffles'];
+// The lightweight overview GLB keeps the whole vehicle responsive. Its rear
+// cabinet was heavily simplified, so the genuine rear layers are streamed from
+// the Rhino render-mesh cache as a second, high-detail assembly.
+const LOW_DETAIL_REAR = new Set(['cad-rear-trim', 'cad-rear-pipework', 'cad-rear-internals', 'cad-instruments']);
 // “只看当前系统”：分组直接取自参考 GLB 的真实节点，不生成任何替代几何。
 // 罐体/内件保留罐顶的法兰附件作空间参照；行走机构保留车架与车轮。
 const SOLO_SETS = {
@@ -32,7 +37,11 @@ const SOLO_SETS = {
 const hexColor = (value) => new THREE.Color(value);
 
 export async function createCadTruck({ anisotropy = 8 } = {}) {
-  const gltf = await new GLTFLoader().loadAsync(referenceModelUrl);
+  const loader = new GLTFLoader();
+  const [gltf, rearDetailGltf] = await Promise.all([
+    loader.loadAsync(referenceModelUrl),
+    loader.loadAsync(serviceCabinetUrl),
+  ]);
   const root = gltf.scene;
   root.name = 'LNG_REFERENCE_CAD_TRUCK';
 
@@ -67,12 +76,21 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   const detailRig = createDetailRig({ anisotropy });
   const displayGroup = new THREE.Group();
   displayGroup.name = 'LNG_REFERENCE_TRUCK_DISPLAY';
-  displayGroup.add(root, detailRig.group);
+  const rearDetailGroup = rearDetailGltf.scene;
+  rearDetailGroup.name = 'REFERENCE_CAD_REAR_CABINET_HIGH_DETAIL';
+  displayGroup.add(root, detailRig.group, rearDetailGroup);
   const innerParts = [];
   const meshes = [];
 
   root.traverse((node) => {
     if (!node.isMesh) return;
+    if (LOW_DETAIL_REAR.has(node.name)) {
+      // Hide the low-detail stand-in; the genuine high-detail nodes below are
+      // the only rear-cabinet meshes rendered and the only ones included in
+      // per-system isolation.
+      node.visible = false;
+      return;
+    }
     meshes.push(node);
     node.castShadow = true;
     node.receiveShadow = true;
@@ -96,6 +114,19 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
       node.renderOrder = 3;
       innerParts.push({ mesh: node, material });
     }
+  });
+
+  // The dedicated rear GLB is authored directly in normalised world space and
+  // uses one material per genuine Rhino layer group. No new cabinet geometry is
+  // fabricated here: every triangle comes from the supplied CAD render cache.
+  rearDetailGroup.traverse((node) => {
+    if (!node.isMesh) return;
+    const material = materials[node.material?.name] || materials.cadGraphite;
+    node.material = material;
+    node.castShadow = true;
+    node.receiveShadow = false;
+    node.frustumCulled = false;
+    meshes.push(node);
   });
 
   // Explicitly remember the hand-off for inspection in devtools.
