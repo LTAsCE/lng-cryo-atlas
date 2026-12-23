@@ -83,8 +83,10 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     // bright chrome shards in the x-ray close-up.
     // The real rear pipework gets its own brighter stainless finish so it reads
     // separately from the softer alloy cabinet shell around it.
-    const material = node.name === 'cad-rear-pipework'
-      ? materials.cadRearPipe
+    const material = node.name === 'cad-rear-trim'
+      ? materials.cadRearShell
+      : node.name === 'cad-rear-pipework'
+        ? materials.cadRearPipe
       : ((sourceName === 'cadAlloy' && node.name === 'cad-chassis_4')
         ? materials.cadWheel
         : (materials[sourceName] || materials.cadGraphite));
@@ -117,6 +119,13 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   let xrayTarget = 0;
   let lastTime = 0;
   let solo = null;
+  // The real rear cabinet is recessed, so its interior falls into shadow under
+  // the studio key light. A soft warm inspection light is faded in only while
+  // that genuine sub-assembly is the isolated teaching subject.
+  const stationLight = new THREE.PointLight(0xffe4c4, 0, 4.5, 1.65);
+  stationLight.position.set(-6.48, 2.42, 0.42);
+  displayGroup.add(stationLight);
+  let stationLightMix = 0;
   const update = (dt = 0.016) => {
     const frameDt = Math.max(0, Math.min(dt || 0.016, 0.08));
     lastTime += frameDt;
@@ -127,6 +136,8 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     // a glassy inspection cutaway. The additive rear panel stays put.
     const allowed = solo ? SOLO_SETS[solo] : null;
     const liveryPartOfSolo = !solo || solo === 'tank' || solo === 'valves' || solo === 'internals';
+    stationLightMix += ((solo === 'station' ? 1 : 0) - stationLightMix) * (1 - Math.exp(-frameDt * 6.5));
+    stationLight.intensity = stationLightMix * 0.95;
     detailRig.liveryMaterial.opacity = THREE.MathUtils.clamp(1 - m * 4.8, 0, 1);
     detailRig.liveryMaterial.visible = m < 0.22 && liveryPartOfSolo;
 
@@ -220,16 +231,22 @@ function createCadMaterials() {
       clearcoat: 0.2, clearcoatRoughness: 0.24, envMapIntensity: 1.1,
     }),
     cadRearPipe: physical({
-      color: 0x9abac6, metalness: 0.9, roughness: 0.29,
-      clearcoat: 0.26, clearcoatRoughness: 0.19, envMapIntensity: 1.24,
+      color: 0x138fb3, metalness: 0.40, roughness: 0.40,
+      emissive: 0x063e52, emissiveIntensity: 0.42,
+      clearcoat: 0.22, clearcoatRoughness: 0.27, envMapIntensity: 1.0,
+    }),
+    cadRearShell: physical({
+      color: 0x68929c, metalness: 0.40, roughness: 0.44,
+      emissive: 0x0b252d, emissiveIntensity: 0.14,
+      clearcoat: 0.22, clearcoatRoughness: 0.27, envMapIntensity: 0.92,
     }),
     cadGauge: physical({
-      color: 0xf0bc7a, metalness: 0.70, roughness: 0.24,
-      emissive: 0x784010, emissiveIntensity: 0.18, envMapIntensity: 1.1,
+      color: 0xf2b93b, metalness: 0.40, roughness: 0.36,
+      emissive: 0x704804, emissiveIntensity: 0.50, envMapIntensity: 1.0,
     }),
     cadBrass: physical({
-      color: 0xdba16a, metalness: 0.82, roughness: 0.25,
-      emissive: 0x45200c, emissiveIntensity: 0.25, envMapIntensity: 1.1,
+      color: 0xd9792d, metalness: 0.40, roughness: 0.38,
+      emissive: 0x6b2607, emissiveIntensity: 0.55, envMapIntensity: 1.0,
     }),
     cadPipe: physical({
       color: 0x75c5d9, metalness: 0.72, roughness: 0.22,
