@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import referenceModelUrl from './assets/lng-reference-truck.glb?url';
 import serviceCabinetUrl from './assets/lng-service-cabinet.glb?url';
 import { createDetailRig } from './detailRig.js';
+import { createCabinetAtlas } from './cabinetAtlas.js';
 import { applyStudioFinishes, attachSurfaceUvs } from './surfaceDetail.js';
 
 /**
@@ -78,9 +79,14 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   displayGroup.name = 'LNG_REFERENCE_TRUCK_DISPLAY';
   const rearDetailGroup = rearDetailGltf.scene;
   rearDetailGroup.name = 'REFERENCE_CAD_REAR_CABINET_HIGH_DETAIL';
-  displayGroup.add(root, detailRig.group, rearDetailGroup);
+  // v0.9: the genuine high-detail rear assembly remains available for reference,
+  // while the guided cabinet view uses a labelled, PBR-textured reconstruction
+  // based on the 720 tour. It is clearly identified as a teaching atlas.
+  const cabinetAtlas = createCabinetAtlas({ anisotropy });
+  displayGroup.add(root, detailRig.group, rearDetailGroup, cabinetAtlas.group);
   const innerParts = [];
   const meshes = [];
+  const rearDetailMeshes = [];
 
   root.traverse((node) => {
     if (!node.isMesh) return;
@@ -127,6 +133,7 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     node.receiveShadow = false;
     node.frustumCulled = false;
     meshes.push(node);
+    rearDetailMeshes.push(node);
   });
 
   // Explicitly remember the hand-off for inspection in devtools.
@@ -190,6 +197,10 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
         mesh.visible = inSolo;
       }
     }
+    const showAtlas = solo === 'station';
+    for (const mesh of rearDetailMeshes) mesh.visible = !showAtlas;
+    cabinetAtlas.setVisible(showAtlas);
+    if (showAtlas) cabinetAtlas.update(frameDt);
     for (const entry of innerParts) {
       if (entry.mesh.visible) {
         const glow = 0.46 + 0.28 * m + Math.sin(lastTime * 1.7) * 0.055;
@@ -214,6 +225,7 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     scale,
     materials,
     detailRig,
+    cabinetAtlas,
     setSolo(value) { solo = value && SOLO_SETS[value] ? value : null; update(0.016); },
     get solo() { return solo; },
     setXray(value) { xrayTarget = value ? 1 : 0; },

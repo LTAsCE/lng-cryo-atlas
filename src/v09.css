@@ -1,0 +1,87 @@
+/* ==========================================================================
+   v0.9 · 操作箱逐件读图
+   Wider desktop lenses show the complete label field, like the teaching
+   screenshots. Small portrait/landscape lenses keep only the active callout.
+   ========================================================================== */
+.experience.is-valves .vpin__label {
+  font-size: 9.4px;
+  padding: 4px 6px 3px;
+  background: rgba(4, 18, 25, 0.92);
+}
+
+.experience.is-valves .vpin.is-visible:not(.is-current) {
+  opacity: 0.94;
+}
+
+.experience.is-valves .vpin.is-current .vpin__label {
+  color: #061c25;
+  background: var(--pin);
+  border-color: var(--pin);
+  font-weight: 800;
+}
+
+.experience.is-valves .vpin.is-visible:not(.is-current) .vpin__dot {
+  opacity: 0.8;
+}
+
+.vpin--above-raised .vpin__label {
+  bottom: calc(100% + 31px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.vpin--above-raised .vpin__label::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 32px;
+  background: var(--pin);
+  opacity: 0.65;
+}
+
+.vpin--right .vpin__label {
+  top: 50%;
+  left: calc(100% + 7px);
+  transform: translateY(-50%);
+}
+
+.vpin--right .vpin__label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  width: 8px;
+  height: 1px;
+  background: var(--pin);
+  opacity: 0.65;
+}
+
+.operation-detail .opbox__guide {
+  margin-bottom: 10px;
+}
+
+.operation-detail .valve-group {
+  margin-bottom: 14px;
+}
+
+.operation-detail .valve-row {
+  padding-top: 9px;
+  padding-bottom: 10px;
+}
+
+@media (max-width: 1020px) {
+  .experience.is-valves .vpin.is-visible:not(.is-current) .vpin__label {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .experience.is-valves .vpin.is-visible:not(.is-current):hover .vpin__label,
+  .experience.is-valves .vpin.is-visible:not(.is-current):focus-visible .vpin__label {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}

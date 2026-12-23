@@ -4,9 +4,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createCadTruck } from './cadTruck.js';
 import { HOME_VIEW, HOTSPOTS } from './data.js';
 import './guides.js';
-import { BOX_GROUPS, BOX_PARTS, BOX_REFERENCE, BOX_GLOSSARY } from './operationBox.js';
+import { BOX_GROUPS, BOX_PARTS, BOX_READING_TIPS } from './operationBox.js';
 import './v05.css';
 import './v06.css';
+import './v09.css';
 
 const TAU = Math.PI * 2;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -53,7 +54,7 @@ const markerElements = new Map();
 const chipElements = new Map();
 const markerData = new Map();
 const partElements = new Map();
-const BOX_COLORS = { internals: '#ffbd6e', pipework: '#71dcf0', gauge: '#ffe39a', shell: '#b1d2db' };
+const BOX_COLORS = Object.fromEntries(BOX_GROUPS.map((group) => [group.id, group.color]));
 
 // Camera, orbit and transition state ----------------------------------------
 const orbit = {
@@ -148,7 +149,7 @@ function buildInterface() {
   valveLayer = document.createElement('div');
   valveLayer.className = 'valve-layer';
   valveLayer.id = 'valveLayer';
-  valveLayer.setAttribute('aria-label', '真实操作箱部件 —— 点击名称查看说明');
+  valveLayer.setAttribute('aria-label', '操作箱管阀仪表 —— 点击名称查看作用');
   experience.insertBefore(valveLayer, markersHost);
   BOX_PARTS.forEach((part, index) => {
     const pin = document.createElement('button');
@@ -184,7 +185,7 @@ function operationBoxMarkup(item) {
       ${rows}
     </section>`;
   }).join('');
-  const reference = [...BOX_REFERENCE, ...BOX_GLOSSARY].map(([name, role]) => `<div class="valve-term"><dt>${name}</dt><dd>${role}</dd></div>`).join('');
+  const tips = BOX_READING_TIPS.map(([title, text]) => `<div class="valve-term"><dt>${title}</dt><dd>${text}</dd></div>`).join('');
   return `
     <div class="detail__top opbox__top">
       <div class="detail__id"><span class="detail__num">${item.number}</span><span class="detail__section">${item.section}</span></div>
@@ -200,17 +201,17 @@ function operationBoxMarkup(item) {
     <p class="detail__summary opbox__summary">${item.summary}</p>
     <div class="opbox__guide">
       <span class="opbox__guide-dot" aria-hidden="true"></span>
-      <span><b>自由观察</b> 在左侧模型上拖动可绕箱体旋转，滚轮或双指捏合可缩放；点击模型编号或右侧条目可同步查看。四项对应源模型的网格分组，不把未命名的小阀硬贴成实车位号。</span>
+      <span><b>自由观察</b> 在左侧模型上拖动可绕箱体旋转，滚轮或双指捏合可缩放；点击模型编号或右侧条目可同步查看。十一项均按 720 云操作箱图逐件重建，名称和作用用于教学识读，不是实车位号。</span>
     </div>
     <div class="opbox__current" aria-live="polite"><span>当前查看</span><b id="currentValveName">—</b></div>
     <div class="valve-list">${groups}</div>
-    <section class="valve-glossary valve-reference" aria-label="720 云常见阀门名称与作用对照">
-      <h3>720 云术语对照 <small>名称 · 作用｜不绑定左侧位置</small></h3>
-      <p class="valve-reference__note">下面是资料中常见的阀门与附属件名称。参考 CAD 没有保留逐阀名称，所以这里作为知识速查，不声称左侧某个小件就是其中某一阀。</p>
-      <dl>${reference}</dl>
+    <section class="valve-glossary valve-reference" aria-label="操作箱逐件读图方法">
+      <h3>读图速查 <small>先认管路，再辨阀件与仪表</small></h3>
+      <p class="valve-reference__note">操作箱是多种系统的汇合处：底盘气路、真空绝热、仪表、安全附件与三大工艺管路并排出现。按名称与作用理解，不凭位置推断开关位。</p>
+      <dl>${tips}</dl>
     </section>
-    <p class="opbox__boundary">教学声明：左侧是参考 CAD 的真实后箱网格，仅按可辨认部件层着色；标注颜色只是界面索引，不是通用安全色标。参考 CAD 未给出逐阀名称与流路，本页不据此推断某阀的开关位或处置方法。真实设备请核对有效说明书与现场标识。</p>
-    <div class="detail__foot"><span><i></i>参考 CAD · 真实操作箱</span><span>CRYO ATLAS / ${item.number}</span></div>`;
+    <p class="opbox__boundary">教学声明：本页依据 720 云操作箱截图重建外观和分组，内胆、阀件、管线和仪表是带程序贴图的可交互教学模型，不是车规零件图；阀门颜色为识读色，不是通用安全色标。图中不提供流向、整定压力、开闭顺序或处置步骤，真实设备请核对有效说明书、铭牌与现场标识。</p>
+    <div class="detail__foot"><span><i></i>参考 720 云 · 操作箱教学重建</span><span>CRYO ATLAS / ${item.number}</span></div>`;
 }
 
 function applyValveHighlight({ scrollRow = false, from = 'row' } = {}) {
@@ -229,7 +230,8 @@ function applyValveHighlight({ scrollRow = false, from = 'row' } = {}) {
   });
   const part = BOX_PARTS.find((entry) => entry.id === activeId);
   const current = detail.querySelector('#currentValveName');
-  if (current) current.textContent = part ? `${part.name} · ${part.cue}` : '请选择一个真实部件组';
+  if (current) current.textContent = part ? `${part.name} · ${part.cue}` : '请选择一个管阀件';
+  truck?.cabinetAtlas?.setFocus(activeId);
   if (scrollRow && activeRow && from === 'pin') activeRow.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 
@@ -348,6 +350,7 @@ function clearSelection({ animate = true } = {}) {
   if (!state.selected) return;
   state.selected = null;
   state.valvePart = null;
+  truck?.cabinetAtlas?.setFocus(null);
   truck.setSolo(null);
   if (state.autoXray) {
     state.autoXray = false;
