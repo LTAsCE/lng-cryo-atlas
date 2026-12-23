@@ -18,6 +18,16 @@ const DISPLAY_CENTER_X = 0.92;
 const DISPLAY_CENTER_Z = 0.0;
 const GROUND_Y = 0.018;
 const XRAY_DEPTH_ORDER = ['cad-tank-internals', 'cad-baffles'];
+// “只看当前系统”：分组直接取自参考 GLB 的真实节点，不生成任何替代几何。
+// 罐体/内件保留罐顶的法兰附件作空间参照；行走机构保留车架与车轮。
+const SOLO_SETS = {
+  tank: new Set(['cad-tank', 'cad-fittings', 'cad-baffles', 'cad-tank-internals']),
+  station: new Set(['cad-rear-trim', 'cad-rear-pipework', 'cad-rear-internals', 'cad-instruments']),
+  valves: new Set(['cad-tank', 'cad-fittings']),
+  internals: new Set(['cad-tank', 'cad-fittings', 'cad-baffles', 'cad-tank-internals']),
+  cab: new Set(['cad-chassis_2', 'cad-chassis_5']),
+  wheels: new Set(['cad-chassis_1', 'cad-chassis_3', 'cad-chassis_4']),
+};
 
 const hexColor = (value) => new THREE.Color(value);
 
@@ -71,9 +81,13 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     // The chassis alloy primitive is mostly wheel hubs. Give it a quieter,
     // darker finish so reduced triangles read as mechanical detail instead of
     // bright chrome shards in the x-ray close-up.
-    const material = (sourceName === 'cadAlloy' && node.name === 'cad-chassis_4')
-      ? materials.cadWheel
-      : (materials[sourceName] || materials.cadGraphite);
+    // The real rear pipework gets its own brighter stainless finish so it reads
+    // separately from the softer alloy cabinet shell around it.
+    const material = node.name === 'cad-rear-pipework'
+      ? materials.cadRearPipe
+      : ((sourceName === 'cadAlloy' && node.name === 'cad-chassis_4')
+        ? materials.cadWheel
+        : (materials[sourceName] || materials.cadGraphite));
     node.material = material;
     if (XRAY_DEPTH_ORDER.includes(node.name)) {
       node.receiveShadow = false;
@@ -102,6 +116,7 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
   let xray = 0;
   let xrayTarget = 0;
   let lastTime = 0;
+  let solo = null;
   const update = (dt = 0.016) => {
     const frameDt = Math.max(0, Math.min(dt || 0.016, 0.08));
     lastTime += frameDt;
@@ -110,8 +125,10 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
 
     // Printed graphics belong to the outer shell and disappear as it becomes
     // a glassy inspection cutaway. The additive rear panel stays put.
+    const allowed = solo ? SOLO_SETS[solo] : null;
+    const liveryPartOfSolo = !solo || solo === 'tank' || solo === 'valves' || solo === 'internals';
     detailRig.liveryMaterial.opacity = THREE.MathUtils.clamp(1 - m * 4.8, 0, 1);
-    detailRig.liveryMaterial.visible = m < 0.22;
+    detailRig.liveryMaterial.visible = m < 0.22 && liveryPartOfSolo;
 
     // Fade the real CAD shell to a glassy cyan x-ray film, revealing only the
     // internals that were actually present in the supplied mesh.
@@ -123,9 +140,16 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     tankMaterial.clearcoat = THREE.MathUtils.lerp(tankDay.clearcoat, 0.3, m);
     tankMaterial.envMapIntensity = THREE.MathUtils.lerp(tankDay.envMapIntensity, 1.75, m);
     const showInside = m > 0.025;
+    for (const mesh of meshes) {
+      const inSolo = !allowed || allowed.has(mesh.name);
+      if (XRAY_DEPTH_ORDER.includes(mesh.name)) {
+        mesh.visible = inSolo && showInside;
+      } else {
+        mesh.visible = inSolo;
+      }
+    }
     for (const entry of innerParts) {
-      entry.mesh.visible = showInside;
-      if (showInside) {
+      if (entry.mesh.visible) {
         const glow = 0.46 + 0.28 * m + Math.sin(lastTime * 1.7) * 0.055;
         entry.material.emissiveIntensity = glow;
         entry.material.opacity = 0.72 + m * 0.23;
@@ -148,6 +172,8 @@ export async function createCadTruck({ anisotropy = 8 } = {}) {
     scale,
     materials,
     detailRig,
+    setSolo(value) { solo = value && SOLO_SETS[value] ? value : null; update(0.016); },
+    get solo() { return solo; },
     setXray(value) { xrayTarget = value ? 1 : 0; },
     update,
     get xrayMix() { return xray; },
@@ -192,6 +218,10 @@ function createCadMaterials() {
     cadFitting: physical({
       color: 0x8c9da1, metalness: 0.93, roughness: 0.4,
       clearcoat: 0.2, clearcoatRoughness: 0.24, envMapIntensity: 1.1,
+    }),
+    cadRearPipe: physical({
+      color: 0x9abac6, metalness: 0.9, roughness: 0.29,
+      clearcoat: 0.26, clearcoatRoughness: 0.19, envMapIntensity: 1.24,
     }),
     cadGauge: physical({
       color: 0xf0bc7a, metalness: 0.70, roughness: 0.24,

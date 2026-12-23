@@ -505,8 +505,10 @@ export function createDetailRig({ anisotropy = 8 } = {}) {
   const group = new THREE.Group();
   group.name = 'ATLAS_720_FINISH_LAYER';
   const livery = createTankLivery(anisotropy);
-  const rear = createRearPanel(anisotropy);
-  group.add(livery.mesh, rear.group);
+  // Only the printed tank livery is additive. The rear service box, its pipe
+  // nest and gauges come from the supplied CAD meshes (cad-rear-trim,
+  // cad-rear-pipework, cad-rear-internals and cad-instruments).
+  group.add(livery.mesh);
   return {
     group,
     liveryMaterial: livery.material,
@@ -517,6 +519,5 @@ export function createDetailRig({ anisotropy = 8 } = {}) {
       orange: 0xf27a36,
       stainless: 0xa9b9bc,
     },
-    rearMaterials: rear.materials,
   };
 }

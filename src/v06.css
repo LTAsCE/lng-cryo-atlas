@@ -1,0 +1,43 @@
+/* ==========================================================================
+   v0.7 · 实件导览
+   The cabinet annotations now belong to real CAD components. Four targets are
+   far enough apart that every name can stay readable at once on wide screens.
+   ========================================================================== */
+.experience.is-valves .vpin.is-visible:not(.is-current) {
+  opacity: 0.86;
+}
+
+.experience.is-valves .vpin.is-visible:not(.is-current) .vpin__label {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.experience.is-valves .vpin.is-visible:not(.is-current):hover,
+.experience.is-valves .vpin.is-visible:not(.is-current):focus-visible {
+  opacity: 1;
+}
+
+.operation-detail .opbox__title {
+  font-size: clamp(27px, 2.35vw, 34px);
+}
+
+.valve-reference__note {
+  margin: 2px 0 10px;
+  color: var(--fg-dim);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.valve-reference {
+  margin-top: 4px;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  /* In portrait, keep the single large callout so the real hardware stays clear. */
+  .experience.is-valves .vpin:not(.is-current) .vpin__label {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

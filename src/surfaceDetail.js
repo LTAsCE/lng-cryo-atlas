@@ -230,6 +230,7 @@ export function applyStudioFinishes(materials, { anisotropy = 8 } = {}) {
   // make per-pixel roughness look like ribs rather than a real paint finish.
     assign(materials.cadWheel, 'brushed', 0.07, 0.57);
   assign(materials.cadFitting, 'brushed', 0.052, 0.43);
+  assign(materials.cadRearPipe, 'brushed', 0.036, 0.31);
   assign(materials.cadRubber, 'rubber', 0.13, 1.0);
   assign(materials.cadGraphite, 'enamel', 0.06, 0.59);
   assign(materials.cadGlass, 'paint', 0.012, 0.11);
